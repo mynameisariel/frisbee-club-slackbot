@@ -31,6 +31,11 @@
         "command": "/ping",
         "description": "Check that the bot is alive",
         "should_escape": false
+      },
+      {
+        "command": "/remind-me",
+        "description": "Remind me about this to-do",
+        "should_escape": false
       }
     ]
   },
@@ -53,10 +58,7 @@
   },
   "settings": {
     "event_subscriptions": {
-      "bot_events": [
-        "reaction_added",
-        "reaction_removed"
-      ]
+      "bot_events": ["reaction_added", "reaction_removed"]
     },
     "interactivity": {
       "is_enabled": true

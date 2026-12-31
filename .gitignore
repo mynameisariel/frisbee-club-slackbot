@@ -7,6 +7,10 @@ __pycache__/
 
 # Secrets and local config
 .env
+.claude/settings.local.json
+
+# personal scratch notes
+notes.md
 
 # Local data
 *.db

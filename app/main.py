@@ -1,15 +1,54 @@
+"""Start the bot: load config, build the Bolt app, connect over Socket Mode.
+
+Run from the project root with:  python -m app.main
+"""
+
+import logging
 import os
+import sys
+
 from dotenv import load_dotenv
 from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
-load_dotenv()
-app = App(token=os.environ["SLACK_BOT_TOKEN"])
+from app.config import Config, ConfigError, load_config
+from app.slack_handlers import register_all
 
-@app.command("/ping")
-def ping(ack, respond):
-    ack()                     # must happen within 3 seconds
-    respond("pong")
+logger = logging.getLogger("frisbee_bot")
+
+
+def configure_logging(level: str) -> None:
+    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # The Slack libraries log request/response payloads at DEBUG, which can include
+    # message text. Keep them quiet so user content never reaches our logs.
+    logging.getLogger("slack_bolt").setLevel(logging.WARNING)
+    logging.getLogger("slack_sdk").setLevel(logging.WARNING)
+
+
+def build_app(config: Config) -> App:
+    # App() calls auth.test with the bot token, so a bad token fails here, at startup.
+    app = App(token=config.slack_bot_token)
+    register_all(app)
+    return app
+
+
+def main() -> int:
+    load_dotenv()
+    try:
+        config = load_config(os.environ)
+    except ConfigError as exc:
+        print(f"Config error: {exc}", file=sys.stderr)
+        return 1
+
+    configure_logging(config.log_level)
+    if not config.admin_user_ids:
+        logger.warning("ADMIN_USER_IDS is empty: nobody can run admin actions")
+
+    app = build_app(config)
+    logger.info("Connecting to Slack over Socket Mode")
+    SocketModeHandler(app, config.slack_app_token).start()  # blocks until Ctrl+C
+    return 0
+
 
 if __name__ == "__main__":
-    SocketModeHandler(app, os.environ["SLACK_APP_TOKEN"]).start()
+    sys.exit(main())

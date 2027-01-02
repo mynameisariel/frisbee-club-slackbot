@@ -14,12 +14,14 @@ logger = logging.getLogger(__name__)
 def handle_ping(ack, respond, command):
     ack()  # acknowledgement within 3seconds
     logger.info("/ping from user=%s", command["user_id"])
-    respond("pong :flying_disc:")  
+    respond("pong :flying_disc:")
+
 
 def handle_remind_me(ack, respond, command):
     ack()
     logger.info("/remind-me reminder request from user=%s", command["user_id"])
     respond("reminding you about this event!")
+
 
 def register(app: App) -> None:
     app.command("/ping")(handle_ping)

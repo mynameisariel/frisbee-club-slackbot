@@ -12,6 +12,9 @@ from slack_bolt import App
 from slack_bolt.adapter.socket_mode import SocketModeHandler
 
 from app.config import Config, ConfigError, load_config
+from app.db.connection import connect, migrate
+from app.providers import get_provider
+from app.providers.base import DraftProvider
 from app.slack_handlers import register_all
 
 logger = logging.getLogger("frisbee_bot")
@@ -25,11 +28,22 @@ def configure_logging(level: str) -> None:
     logging.getLogger("slack_sdk").setLevel(logging.WARNING)
 
 
-def build_app(config: Config) -> App:
+def build_app(config: Config, provider: DraftProvider) -> App:
     # App() calls auth.test with the bot token, so a bad token fails here, at startup.
     app = App(token=config.slack_bot_token)
-    register_all(app)
+    register_all(app, config, provider)
     return app
+
+
+def prepare_database(config: Config) -> None:
+    """Create or upgrade the SQLite schema before any handler can touch it."""
+    conn = connect(config.db_path)
+    try:
+        applied = migrate(conn)
+    finally:
+        conn.close()
+    if applied:
+        logger.info("Applied migrations: %s", ", ".join(applied))
 
 
 def main() -> int:
@@ -44,7 +58,9 @@ def main() -> int:
     if not config.admin_user_ids:
         logger.warning("ADMIN_USER_IDS is empty: nobody can run admin actions")
 
-    app = build_app(config)
+    prepare_database(config)
+    provider = get_provider(config)
+    app = build_app(config, provider)
     logger.info("Connecting to Slack over Socket Mode")
     SocketModeHandler(app, config.slack_app_token).start()  # blocks until Ctrl+C
     return 0

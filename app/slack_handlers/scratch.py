@@ -4,7 +4,7 @@ from slack_bolt import App
 
 
 def handle_track_message_shortcut(ack, shortcut, client):
-    ack() 
+    ack()
     print("shortcut from user:", shortcut["user"]["id"])
     print("channel:", shortcut["channel"]["id"])
     print("message ts:", shortcut["message"]["ts"], "author:", shortcut["message"].get("user"))
